@@ -1,0 +1,15 @@
+pandas
+sqlalchemy
+sqlalchemy-hana
+hdbcli
+scikit-learn
+xgboost
+joblib
+matplotlib
+seaborn
+plotly
+flask
+flask-cors
+gunicorn
+shap
+numpy

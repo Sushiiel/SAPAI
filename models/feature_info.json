@@ -1,0 +1,1 @@
+{"feature_names": ["transaction_amount", "amount_paid", "amount_difference", "underpayment_flag", "vehicle_speed", "speed_anomaly_flag"], "feature_names_with_anomaly": ["transaction_amount", "amount_paid", "amount_difference", "underpayment_flag", "vehicle_speed", "speed_anomaly_flag", "anomaly_score"]}

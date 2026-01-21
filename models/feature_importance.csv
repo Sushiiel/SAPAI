@@ -1,0 +1,8 @@
+Feature,Importance
+underpayment_flag,0.5888098
+amount_difference,0.37878394
+anomaly_score,0.012770804
+amount_paid,0.010829543
+transaction_amount,0.0073987837
+vehicle_speed,0.0014071607
+speed_anomaly_flag,0.0

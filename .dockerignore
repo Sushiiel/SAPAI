@@ -1,0 +1,16 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+*.log
+.DS_Store
+*.db
+test_*.py
+train_local.py
+train_advanced_models.py
+test_hana_connection.py
