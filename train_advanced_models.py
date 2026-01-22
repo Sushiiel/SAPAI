@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 from sqlalchemy import create_engine
@@ -5,274 +6,233 @@ from urllib.parse import quote_plus
 from sklearn.ensemble import IsolationForest, RandomForestClassifier, GradientBoostingClassifier
 from sklearn.neural_network import MLPClassifier
 from xgboost import XGBClassifier
-from sklearn.model_selection import train_test_split, cross_val_score
-from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score, roc_curve
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 import joblib
 import json
-import matplotlib.pyplot as plt
-import seaborn as sns
 
-# =========================
-# HANA CONNECTION
-# =========================
-HANA_USER = "DBADMIN"
-HANA_PASSWORD = "595162sushiielA@"
-HANA_HOST = "8a92d7b9-4135-40e2-87fb-e706dd3e78c1.hna1.prod-us10.hanacloud.ondemand.com"
+# Ensure models directory exists
+os.makedirs('models', exist_ok=True)
 
-encoded_password = quote_plus(HANA_PASSWORD)
+def load_data():
+    """Load data from HANA database or generate sample data if connection fails"""
+    # HANA Connection
+    HANA_USER = "DBADMIN"
+    HANA_PASSWORD = "595162sushiielA@"
+    HANA_HOST = "8a92d7b9-4135-40e2-87fb-e706dd3e78c1.hna1.prod-us10.hanacloud.ondemand.com"
 
-print("🔗 Connecting to SAP HANA Cloud...")
-engine = create_engine(
-    f"hana+hdbcli://{HANA_USER}:{encoded_password}@{HANA_HOST}:443"
-    "?encrypt=true&sslValidateCertificate=false"
-)
+    try:
+        encoded_password = quote_plus(HANA_PASSWORD)
+        print("🔗 Connecting to SAP HANA Cloud...")
+        engine = create_engine(
+            f"hana+hdbcli://{HANA_USER}:{encoded_password}@{HANA_HOST}:443"
+            "?encrypt=true&sslValidateCertificate=false"
+        )
 
-# =========================
-# LOAD DATA FROM HANA
-# =========================
-query = """
-SELECT
-    TRANSACTION_AMOUNT,
-    AMOUNT_PAID,
-    AMOUNT_DIFFERENCE,
-    UNDERPAYMENT_FLAG,
-    VEHICLE_SPEED,
-    SPEED_ANOMALY_FLAG,
-    FRAUD_LABEL
-FROM DBADMIN.V_TOLL_FRAUD_FEATURES
-"""
+        # Load data from HANA
+        query = """
+        SELECT
+            TRANSACTION_AMOUNT,
+            AMOUNT_PAID,
+            AMOUNT_DIFFERENCE,
+            UNDERPAYMENT_FLAG,
+            VEHICLE_SPEED,
+            SPEED_ANOMALY_FLAG,
+            FRAUD_LABEL
+        FROM DBADMIN.V_TOLL_FRAUD_FEATURES
+        """
 
-print("📊 Loading data from HANA...")
-df = pd.read_sql(query, engine)
-print(f"✅ Data loaded: {df.shape[0]} rows, {df.shape[1]} columns")
-print(f"📈 Fraud rate: {df['fraud_label'].sum() / len(df) * 100:.2f}%")
+        print("📊 Loading data from HANA...")
+        df = pd.read_sql(query, engine)
+        print(f"✅ Data loaded: {df.shape[0]} rows, {df.shape[1]} columns")
+        print(f"📈 Fraud rate: {df['FRAUD_LABEL'].sum() / len(df) * 100:.2f}%")
+        
+        return df
+        
+    except Exception as e:
+        print(f"❌ Error loading data from HANA: {e}")
+        # Return sample data if HANA connection fails
+        print("⚠️ Using sample data instead")
+        return generate_sample_data()
 
-# =========================
-# DATA PREPROCESSING
-# =========================
-X = df.drop("fraud_label", axis=1)
-y = df["fraud_label"]
+def generate_sample_data(n_samples=1000):
+    """Generate sample data for testing when HANA is not available"""
+    print("🔄 Generating sample data...")
+    np.random.seed(42)
+    
+    # Generate normal transactions (95% of data)
+    n_normal = int(n_samples * 0.95)
+    normal_data = {
+        'TRANSACTION_AMOUNT': np.random.normal(100, 20, n_normal),
+        'AMOUNT_PAID': np.random.normal(100, 20, n_normal),
+        'VEHICLE_SPEED': np.random.normal(60, 10, n_normal),
+        'FRAUD_LABEL': 0
+    }
+    
+    # Generate fraudulent transactions (5% of data)
+    n_fraud = n_samples - n_normal
+    fraud_data = {
+        'TRANSACTION_AMOUNT': np.random.normal(150, 30, n_fraud),  # Higher amounts for fraud
+        'AMOUNT_PAID': np.random.normal(50, 15, n_fraud),  # Lower payments for fraud
+        'VEHICLE_SPEED': np.random.normal(90, 20, n_fraud),  # Higher speed for fraud
+        'FRAUD_LABEL': 1
+    }
+    
+    # Combine and add derived features
+    df = pd.concat([
+        pd.DataFrame(normal_data),
+        pd.DataFrame(fraud_data)
+    ], ignore_index=True)
+    
+    # Add derived features
+    df['AMOUNT_DIFFERENCE'] = df['TRANSACTION_AMOUNT'] - df['AMOUNT_PAID']
+    df['UNDERPAYMENT_FLAG'] = (df['AMOUNT_DIFFERENCE'] > 0).astype(int)
+    df['SPEED_ANOMALY_FLAG'] = (df['VEHICLE_SPEED'] > 80).astype(int)
+    
+    print(f"✅ Generated {len(df)} samples with {df['FRAUD_LABEL'].sum()} fraud cases "
+          f"({df['FRAUD_LABEL'].mean()*100:.2f}% fraud rate)")
+    
+    return df
 
-# Split data
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-# Scale features for Neural Network
-scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
-
-print(f"\n📦 Training set: {X_train.shape[0]} samples")
-print(f"📦 Test set: {X_test.shape[0]} samples")
-
-# =========================
-# MODEL TRAINING
-# =========================
-models = {}
-results = {}
-
-print("\n" + "="*70)
-print("🤖 TRAINING MULTIPLE ML MODELS")
-print("="*70)
-
-# 1. Isolation Forest (Anomaly Detection)
-print("\n1️⃣ Training Isolation Forest...")
-iso_forest = IsolationForest(
-    contamination=df['fraud_label'].sum() / len(df),
-    random_state=42,
-    n_estimators=200
-)
-iso_forest.fit(X_train)
-X_train_with_anomaly = X_train.copy()
-X_test_with_anomaly = X_test.copy()
-X_train_with_anomaly['anomaly_score'] = iso_forest.decision_function(X_train)
-X_test_with_anomaly['anomaly_score'] = iso_forest.decision_function(X_test)
-models['isolation_forest'] = iso_forest
-print("   ✅ Isolation Forest trained")
-
-# 2. XGBoost Classifier
-print("\n2️⃣ Training XGBoost Classifier...")
-xgb_model = XGBClassifier(
-    eval_metric='logloss',
-    random_state=42,
-    n_estimators=200,
-    max_depth=6,
-    learning_rate=0.1,
-    subsample=0.8,
-    colsample_bytree=0.8
-)
-xgb_model.fit(X_train_with_anomaly, y_train)
-y_pred_xgb = xgb_model.predict(X_test_with_anomaly)
-y_proba_xgb = xgb_model.predict_proba(X_test_with_anomaly)[:, 1]
-models['xgboost'] = xgb_model
-
-results['xgboost'] = {
-    'accuracy': (y_pred_xgb == y_test).sum() / len(y_test),
-    'roc_auc': roc_auc_score(y_test, y_proba_xgb),
-    'predictions': y_pred_xgb,
-    'probabilities': y_proba_xgb
-}
-print(f"   ✅ XGBoost - Accuracy: {results['xgboost']['accuracy']:.4f}, ROC-AUC: {results['xgboost']['roc_auc']:.4f}")
-
-# 3. Random Forest Classifier
-print("\n3️⃣ Training Random Forest Classifier...")
-rf_model = RandomForestClassifier(
-    n_estimators=200,
-    max_depth=10,
-    random_state=42,
-    min_samples_split=5,
-    min_samples_leaf=2
-)
-rf_model.fit(X_train_with_anomaly, y_train)
-y_pred_rf = rf_model.predict(X_test_with_anomaly)
-y_proba_rf = rf_model.predict_proba(X_test_with_anomaly)[:, 1]
-models['random_forest'] = rf_model
-
-results['random_forest'] = {
-    'accuracy': (y_pred_rf == y_test).sum() / len(y_test),
-    'roc_auc': roc_auc_score(y_test, y_proba_rf),
-    'predictions': y_pred_rf,
-    'probabilities': y_proba_rf
-}
-print(f"   ✅ Random Forest - Accuracy: {results['random_forest']['accuracy']:.4f}, ROC-AUC: {results['random_forest']['roc_auc']:.4f}")
-
-# 4. Gradient Boosting Classifier
-print("\n4️⃣ Training Gradient Boosting Classifier...")
-gb_model = GradientBoostingClassifier(
-    n_estimators=200,
-    learning_rate=0.1,
-    max_depth=5,
-    random_state=42
-)
-gb_model.fit(X_train_with_anomaly, y_train)
-y_pred_gb = gb_model.predict(X_test_with_anomaly)
-y_proba_gb = gb_model.predict_proba(X_test_with_anomaly)[:, 1]
-models['gradient_boosting'] = gb_model
-
-results['gradient_boosting'] = {
-    'accuracy': (y_pred_gb == y_test).sum() / len(y_test),
-    'roc_auc': roc_auc_score(y_test, y_proba_gb),
-    'predictions': y_pred_gb,
-    'probabilities': y_proba_gb
-}
-print(f"   ✅ Gradient Boosting - Accuracy: {results['gradient_boosting']['accuracy']:.4f}, ROC-AUC: {results['gradient_boosting']['roc_auc']:.4f}")
-
-# 5. Neural Network (MLP)
-print("\n5️⃣ Training Neural Network (MLP)...")
-X_train_scaled_with_anomaly = np.column_stack([X_train_scaled, X_train_with_anomaly['anomaly_score']])
-X_test_scaled_with_anomaly = np.column_stack([X_test_scaled, X_test_with_anomaly['anomaly_score']])
-
-nn_model = MLPClassifier(
-    hidden_layer_sizes=(128, 64, 32),
-    activation='relu',
-    solver='adam',
-    max_iter=500,
-    random_state=42,
-    early_stopping=True,
-    validation_fraction=0.1
-)
-nn_model.fit(X_train_scaled_with_anomaly, y_train)
-y_pred_nn = nn_model.predict(X_test_scaled_with_anomaly)
-y_proba_nn = nn_model.predict_proba(X_test_scaled_with_anomaly)[:, 1]
-models['neural_network'] = nn_model
-
-results['neural_network'] = {
-    'accuracy': (y_pred_nn == y_test).sum() / len(y_test),
-    'roc_auc': roc_auc_score(y_test, y_proba_nn),
-    'predictions': y_pred_nn,
-    'probabilities': y_proba_nn
-}
-print(f"   ✅ Neural Network - Accuracy: {results['neural_network']['accuracy']:.4f}, ROC-AUC: {results['neural_network']['roc_auc']:.4f}")
-
-# =========================
-# ENSEMBLE MODEL (Voting)
-# =========================
-print("\n6️⃣ Creating Ensemble Model (Weighted Voting)...")
-ensemble_proba = (
-    0.3 * y_proba_xgb +
-    0.25 * y_proba_rf +
-    0.2 * y_proba_gb +
-    0.25 * y_proba_nn
-)
-ensemble_pred = (ensemble_proba > 0.5).astype(int)
-
-results['ensemble'] = {
-    'accuracy': (ensemble_pred == y_test).sum() / len(y_test),
-    'roc_auc': roc_auc_score(y_test, ensemble_proba),
-    'predictions': ensemble_pred,
-    'probabilities': ensemble_proba
-}
-print(f"   ✅ Ensemble - Accuracy: {results['ensemble']['accuracy']:.4f}, ROC-AUC: {results['ensemble']['roc_auc']:.4f}")
-
-# =========================
-# SAVE MODELS
-# =========================
-print("\n" + "="*70)
-print("💾 SAVING MODELS")
-print("="*70)
-
-joblib.dump(models['isolation_forest'], 'models/isolation_forest.pkl')
-joblib.dump(models['xgboost'], 'models/xgboost_model.pkl')
-joblib.dump(models['random_forest'], 'models/random_forest.pkl')
-joblib.dump(models['gradient_boosting'], 'models/gradient_boosting.pkl')
-joblib.dump(models['neural_network'], 'models/neural_network.pkl')
-joblib.dump(scaler, 'models/scaler.pkl')
-
-# Save feature names
-feature_info = {
-    'feature_names': list(X_train.columns),
-    'feature_names_with_anomaly': list(X_train_with_anomaly.columns)
-}
-with open('models/feature_info.json', 'w') as f:
-    json.dump(feature_info, f)
-
-print("✅ All models saved successfully!")
-
-# =========================
-# MODEL COMPARISON
-# =========================
-print("\n" + "="*70)
-print("📊 MODEL COMPARISON")
-print("="*70)
-
-comparison_df = pd.DataFrame({
-    'Model': ['XGBoost', 'Random Forest', 'Gradient Boosting', 'Neural Network', 'Ensemble'],
-    'Accuracy': [
-        results['xgboost']['accuracy'],
-        results['random_forest']['accuracy'],
-        results['gradient_boosting']['accuracy'],
-        results['neural_network']['accuracy'],
-        results['ensemble']['accuracy']
-    ],
-    'ROC-AUC': [
-        results['xgboost']['roc_auc'],
-        results['random_forest']['roc_auc'],
-        results['gradient_boosting']['roc_auc'],
-        results['neural_network']['roc_auc'],
-        results['ensemble']['roc_auc']
+def train_and_save_models():
+    """Train and save all models"""
+    # Load data
+    print("\n🚀 Starting model training...")
+    df = load_data()
+    
+    # Prepare features and target
+    feature_columns = [
+        'TRANSACTION_AMOUNT', 'AMOUNT_PAID', 'AMOUNT_DIFFERENCE',
+        'UNDERPAYMENT_FLAG', 'VEHICLE_SPEED', 'SPEED_ANOMALY_FLAG'
     ]
-})
+    
+    X = df[feature_columns]
+    y = df['FRAUD_LABEL']
+    
+    # Split data
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42, stratify=y
+    )
+    
+    # Scale features
+    print("🔧 Scaling features...")
+    scaler = StandardScaler()
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
+    
+    # Save the scaler
+    joblib.dump(scaler, 'models/scaler.pkl')
+    print("✅ Scaler saved")
+    
+    # Save feature info
+    feature_info = {
+        'feature_names': feature_columns,
+        'feature_names_with_anomaly': feature_columns + ['anomaly_score']
+    }
+    with open('models/feature_info.json', 'w') as f:
+        json.dump(feature_info, f)
+    
+    # Initialize models
+    models = {
+        'xgboost': XGBClassifier(
+            n_estimators=100,
+            max_depth=5,
+            learning_rate=0.1,
+            random_state=42,
+            scale_pos_weight=10,  # Handle class imbalance
+            eval_metric='logloss',
+            use_label_encoder=False
+        ),
+        'random_forest': RandomForestClassifier(
+            n_estimators=100,
+            max_depth=10,
+            random_state=42,
+            class_weight='balanced',
+            min_samples_split=5,
+            min_samples_leaf=2
+        ),
+        'gradient_boosting': GradientBoostingClassifier(
+            n_estimators=100,
+            learning_rate=0.1,
+            max_depth=5,
+            random_state=42
+        ),
+        'neural_network': MLPClassifier(
+            hidden_layer_sizes=(100, 50),
+            max_iter=1000,
+            random_state=42,
+            early_stopping=True,
+            validation_fraction=0.1,
+            activation='relu',
+            solver='adam'
+        ),
+        'isolation_forest': IsolationForest(
+            n_estimators=100,
+            contamination=0.1,
+            random_state=42
+        )
+    }
+    
+    # Train and save each model
+    results = {}
+    for name, model in models.items():
+        print(f"\n🏋️ Training {name}...")
+        
+        if name == 'isolation_forest':
+            # Isolation Forest is trained differently (unsupervised)
+            model.fit(X_train_scaled)
+            
+            # For evaluation, we'll use decision function (anomaly scores)
+            y_scores = -model.score_samples(X_test_scaled)  # Lower score = more anomalous
+            
+            # Convert to binary predictions (1 for anomalies, 0 for normal)
+            threshold = np.percentile(y_scores, 95)  # Top 5% are anomalies
+            y_pred = (y_scores > threshold).astype(int)
+            
+            # Store results
+            results[name] = {
+                'model': model,
+                'threshold': threshold,
+                'scores': y_scores,
+                'predictions': y_pred
+            }
+            
+            # For supervised metrics, we'll use the true labels if available
+            if y_test is not None:
+                results[name]['roc_auc'] = roc_auc_score(y_test, y_scores)
+                
+            print(f"✅ {name} trained - Threshold: {threshold:.4f}")
+            
+        else:
+            # Supervised models
+            model.fit(X_train_scaled, y_train)
+            
+            # Make predictions
+            y_pred = model.predict(X_test_scaled)
+            y_proba = model.predict_proba(X_test_scaled)[:, 1]
+            
+            # Store results
+            results[name] = {
+                'model': model,
+                'accuracy': (y_pred == y_test).mean(),
+                'roc_auc': roc_auc_score(y_test, y_proba),
+                'classification_report': classification_report(y_test, y_pred, output_dict=True),
+                'predictions': y_pred,
+                'probabilities': y_proba
+            }
+            
+            print(f"✅ {name} trained - "
+                  f"Accuracy: {results[name]['accuracy']:.4f}, "
+                  f"AUC: {results[name]['roc_auc']:.4f}")
+        
+        # Save the model
+        model_path = f'models/{name}.pkl' if name != 'isolation_forest' else 'models/isolation_forest.pkl'
+        joblib.dump(model, model_path)
+        print(f"💾 Saved {name} model to {model_path}")
+    
+    print("\n🎉 All models trained and saved successfully!")
+    return results
 
-print(comparison_df.to_string(index=False))
-
-# Save comparison
-comparison_df.to_csv('models/model_comparison.csv', index=False)
-
-# =========================
-# FEATURE IMPORTANCE
-# =========================
-print("\n" + "="*70)
-print("🎯 FEATURE IMPORTANCE (XGBoost)")
-print("="*70)
-
-feature_importance = pd.DataFrame({
-    'Feature': X_train_with_anomaly.columns,
-    'Importance': models['xgboost'].feature_importances_
-}).sort_values('Importance', ascending=False)
-
-print(feature_importance.to_string(index=False))
-feature_importance.to_csv('models/feature_importance.csv', index=False)
-
-print("\n✅ Training complete! All models and metrics saved.")
+if __name__ == "__main__":
+    train_and_save_models()

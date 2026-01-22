@@ -13,3 +13,8 @@ flask-cors
 gunicorn
 shap
 numpy
+firebase-admin
+pyjwt
+cryptography
+shap
+lime

@@ -1,0 +1,6 @@
+applications:
+- name: toll-fraud-ai
+  memory: 1024M
+  disk_quota: 1G
+  command: uvicorn app:app --host 0.0.0.0 --port $PORT
+  random-route: true

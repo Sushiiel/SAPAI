@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SAP HANA Cloud AI Platform</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 2rem;
+        }
+        .login-card {
+            background: var(--dark);
+            border-radius: 1rem;
+            padding: 3rem;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .login-logo i {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        .login-logo h1 {
+            font-size: 2rem;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .login-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        .login-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            color: var(--gray-light);
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .login-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .login-form {
+            display: none;
+        }
+        .login-form.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--gray-light);
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            color: var(--white);
+            font-size: 1rem;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        .alert.show {
+            display: block;
+        }
+        .alert-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        .alert-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        .alert-info {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fas fa-cloud"></i>
+                <h1>SAP HANA Cloud AI</h1>
+                <p style="color: var(--gray-light); margin-top: 0.5rem;">
+                    Connect your data. Train AI models. Make predictions.
+                </p>
+            </div>
+
+            <div class="login-tabs">
+                <div class="login-tab active" onclick="switchTab('login')">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </div>
+                <div class="login-tab" onclick="switchTab('signup')">
+                    <i class="fas fa-user-plus"></i> Sign Up
+                </div>
+            </div>
+
+            <!-- Alert Messages -->
+            <div id="alertMessage" class="alert"></div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="login-form active">
+                <div class="form-group">
+                    <label for="loginEmail">
+                        <i class="fas fa-envelope"></i> Email Address
+                    </label>
+                    <input type="email" id="loginEmail" required placeholder="your@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">
+                        <i class="fas fa-lock"></i> Password
+                    </label>
+                    <input type="password" id="loginPassword" required placeholder="Enter your password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Sign In
+                </button>
+                <p style="text-align: center; margin-top: 1rem; color: var(--gray-light); font-size: 0.9rem;">
+                    <a href="#" onclick="resetPassword(); return false;" style="color: var(--primary);">Forgot Password?</a>
+                </p>
+            </form>
+
+            <!-- Sign Up Form -->
+            <form id="signupForm" class="login-form">
+                <div class="form-group">
+                    <label for="signupEmail">
+                        <i class="fas fa-envelope"></i> Email Address
+                    </label>
+                    <input type="email" id="signupEmail" required placeholder="your@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="signupPassword">
+                        <i class="fas fa-lock"></i> Password
+                    </label>
+                    <input type="password" id="signupPassword" required placeholder="Min. 6 characters" minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="signupPasswordConfirm">
+                        <i class="fas fa-lock"></i> Confirm Password
+                    </label>
+                    <input type="password" id="signupPasswordConfirm" required placeholder="Confirm your password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-user-plus"></i>
+                    Create Account
+                </button>
+                <p style="text-align: center; margin-top: 1rem; color: var(--gray-light); font-size: 0.85rem;">
+                    By signing up, you agree to our Terms of Service and Privacy Policy
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtX4k-SgUhLHbKI9nEyQdzT5QGYtVIbYQ",
+            authDomain: "sap-project-33b0c.firebaseapp.com",
+            projectId: "sap-project-33b0c",
+            storageBucket: "sap-project-33b0c.firebasestorage.app",
+            messagingSenderId: "1089101074668",
+            appId: "1:1089101074668:web:0370af338a933e9f0595c9",
+            measurementId: "G-S47GQYM7KY"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        window.firebaseAuth = auth;
+
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.login-form').forEach(f => f.classList.remove('active'));
+            
+            if (tab === 'login') {
+                document.querySelector('.login-tab:first-child').classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.querySelector('.login-tab:last-child').classList.add('active');
+                document.getElementById('signupForm').classList.add('active');
+            }
+        }
+        window.switchTab = switchTab;
+
+        // Show alert message
+        function showAlert(message, type = 'info') {
+            const alertDiv = document.getElementById('alertMessage');
+            if (!alertDiv) return;
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type} show`;
+            setTimeout(() => {
+                alertDiv.classList.remove('show');
+            }, 5000);
+        }
+
+        // Auth state observer
+        auth.onAuthStateChanged((user) => {
+            if (user && user.emailVerified) {
+                window.location.href = '/';
+            }
+        });
+
+        // Initialize forms when DOM is ready
+        function initForms() {
+            console.log('Initializing forms...');
+            
+            // Signup form handler
+            const signupForm = document.getElementById('signupForm');
+            if (signupForm) {
+                signupForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    console.log('Signup form submitted');
+                    
+                    const email = document.getElementById('signupEmail').value;
+                    const password = document.getElementById('signupPassword').value;
+                    const passwordConfirm = document.getElementById('signupPasswordConfirm').value;
+
+                    if (!email || !password || !passwordConfirm) {
+                        showAlert('Please fill in all fields', 'error');
+                        return;
+                    }
+
+                    if (password !== passwordConfirm) {
+                        showAlert('Passwords do not match!', 'error');
+                        return;
+                    }
+
+                    if (password.length < 6) {
+                        showAlert('Password must be at least 6 characters!', 'error');
+                        return;
+                    }
+
+                    const submitBtn = e.target.querySelector('button[type="submit"]');
+                    if (!submitBtn) {
+                        showAlert('Error: Submit button not found', 'error');
+                        return;
+                    }
+                    
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Account...';
+                    submitBtn.disabled = true;
+
+                    try {
+                        console.log('Creating user with Firebase...');
+                        const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                        const user = userCredential.user;
+                        console.log('User created:', user.email);
+
+                        await user.sendEmailVerification();
+                        console.log('Verification email sent');
+
+                        const idToken = await user.getIdToken();
+                        console.log('Registering with backend...');
+                        const response = await fetch('/api/register-user', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${idToken}`
+                            },
+                            body: JSON.stringify({
+                                email: user.email,
+                                uid: user.uid
+                            })
+                        });
+
+                        const result = await response.json();
+                        console.log('Backend response:', result);
+
+                        if (result.success) {
+                            showAlert('✅ Account created successfully! 📧 A verification email has been sent to ' + email + '. Please check your inbox and click the verification link to activate your account. You must verify your email before you can sign in.', 'success');
+                            setTimeout(() => {
+                                switchTab('login');
+                                signupForm.reset();
+                            }, 5000);
+                        } else {
+                            showAlert(result.error || 'Account created but backend registration failed.', 'error');
+                        }
+                    } catch (error) {
+                        console.error('Signup error:', error);
+                        let errorMsg = 'Failed to create account. ';
+                        if (error.code === 'auth/email-already-in-use') {
+                            errorMsg += 'This email is already registered.';
+                        } else if (error.code === 'auth/invalid-email') {
+                            errorMsg += 'Invalid email address.';
+                        } else if (error.code === 'auth/weak-password') {
+                            errorMsg += 'Password is too weak.';
+                        } else {
+                            errorMsg += error.message || 'Unknown error occurred';
+                        }
+                        showAlert(errorMsg, 'error');
+                    } finally {
+                        if (submitBtn) {
+                            submitBtn.innerHTML = originalText;
+                            submitBtn.disabled = false;
+                        }
+                    }
+                });
+            }
+
+            // Login form handler
+            const loginForm = document.getElementById('loginForm');
+            if (loginForm) {
+                loginForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    const email = document.getElementById('loginEmail').value;
+                    const password = document.getElementById('loginPassword').value;
+
+                    const submitBtn = e.target.querySelector('button[type="submit"]');
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing In...';
+                    submitBtn.disabled = true;
+
+                    try {
+                        const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                        const user = userCredential.user;
+
+                        if (!user.emailVerified) {
+                            showAlert('Please verify your email before logging in. Check your inbox for the verification link.', 'info');
+                            await user.sendEmailVerification();
+                            return;
+                        }
+
+                        const idToken = await user.getIdToken();
+                        localStorage.setItem('firebase_token', idToken);
+                        localStorage.setItem('user_email', user.email);
+                        localStorage.setItem('user_uid', user.uid);
+
+                        window.location.href = '/';
+                    } catch (error) {
+                        console.error('Login error:', error);
+                        let errorMsg = 'Login failed. ';
+                        if (error.code === 'auth/user-not-found') {
+                            errorMsg += 'No account found with this email.';
+                        } else if (error.code === 'auth/wrong-password') {
+                            errorMsg += 'Incorrect password.';
+                        } else if (error.code === 'auth/invalid-email') {
+                            errorMsg += 'Invalid email address.';
+                        } else {
+                            errorMsg += error.message;
+                        }
+                        showAlert(errorMsg, 'error');
+                    } finally {
+                        if (submitBtn) {
+                            submitBtn.innerHTML = originalText;
+                            submitBtn.disabled = false;
+                        }
+                    }
+                });
+            }
+        }
+
+        // Reset Password
+        window.resetPassword = async function() {
+            const email = prompt('Enter your email address:');
+            if (!email) return;
+            try {
+                await auth.sendPasswordResetEmail(email);
+                showAlert('Password reset email sent! Check your inbox.', 'success');
+            } catch (error) {
+                showAlert('Failed to send reset email: ' + error.message, 'error');
+            }
+        };
+
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initForms);
+        } else {
+            initForms();
+        }
+    </script>
+</body>
+
+</html>

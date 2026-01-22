@@ -1,0 +1,19 @@
+name: Deploy to Hugging Face
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Deploy to Hugging Face Spaces
+        uses: huggingface/huggingface_hub@main
+        with:
+          huggingface_token: ${{ secrets.HF_TOKEN }}
+          repo_id: Sushiiel/SAPAI
+          space_sdk: docker
+          space_hardware: cpu-basic

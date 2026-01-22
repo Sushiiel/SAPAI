@@ -1,24 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FraudGuard AI - Advanced Toll Fraud Detection System</title>
+    <title>SAP HANA Cloud AI Platform - Connect Data, Train Models, Make Predictions</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom-tables.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
+
 <body>
     <!-- Header -->
     <header class="header">
         <div class="container">
             <div class="logo">
-                <i class="fas fa-shield-halved"></i>
-                <span>FraudGuard AI</span>
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height: 40px; width: auto; margin-right: 10px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                <i class="fas fa-cloud" style="display: none;"></i>
+                <span>SAP HANA Cloud AI</span>
             </div>
             <nav class="nav">
-                <a href="#detection" class="nav-link active">Detection</a>
+                <a href="#detection" class="nav-link active">Predictions</a>
                 <a href="#batch" class="nav-link">Batch Processing</a>
+                <a href="#dataset" class="nav-link">Datasets</a>
                 <a href="#analytics" class="nav-link">Analytics</a>
                 <a href="#models" class="nav-link">Models</a>
             </nav>
@@ -30,19 +38,19 @@
         <div class="container">
             <div class="hero-content">
                 <h1 class="hero-title">
-                    <span class="gradient-text">AI-Powered</span> Toll Fraud Detection
+                    <span class="gradient-text">SAP HANA Cloud</span> + AI Connector Platform
                 </h1>
                 <p class="hero-subtitle">
-                    Advanced machine learning system with 5 AI models achieving 99.9% accuracy
+                    Connect your data, train AI models, and make predictions. Build custom ML solutions powered by SAP HANA Cloud.
                 </p>
                 <div class="hero-stats">
                     <div class="stat-card">
-                        <div class="stat-value">99.9%</div>
-                        <div class="stat-label">Accuracy</div>
-                    </div>
-                    <div class="stat-card">
                         <div class="stat-value">5</div>
                         <div class="stat-label">AI Models</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">∞</div>
+                        <div class="stat-label">Datasets</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-value">&lt;100ms</div>
@@ -58,50 +66,35 @@
         <div class="container">
             <!-- Detection Section -->
             <section id="detection" class="section">
-                <h2 class="section-title">
-                    <i class="fas fa-search"></i>
-                    Real-Time Fraud Detection
+                    <h2 class="section-title">
+                    <i class="fas fa-brain"></i>
+                    Real-Time Predictions
                 </h2>
-                
+
                 <div class="grid-2">
                     <!-- Input Form -->
                     <div class="card">
-                        <h3 class="card-title">Transaction Details</h3>
+                        <h3 class="card-title" id="predictionFormTitle">Input Features</h3>
+                        <p id="modelInfo" style="color: var(--gray-light); font-size: 0.9rem; margin-bottom: 1rem; display: none;">
+                            <i class="fas fa-info-circle"></i> 
+                            Model trained on: <span id="modelTableName"></span> | Target: <span id="modelTargetColumn"></span>
+                        </p>
                         <form id="predictionForm" class="form">
-                            <div class="form-group">
-                                <label for="transaction_amount">
-                                    <i class="fas fa-dollar-sign"></i>
-                                    Transaction Amount
-                                </label>
-                                <input type="number" id="transaction_amount" step="0.01" required>
+                            <div id="dynamicFormFields">
+                                <!-- Form fields will be dynamically generated here -->
+                                <div class="loading"></div> Loading form fields...
                             </div>
 
-                            <div class="form-group">
-                                <label for="amount_paid">
-                                    <i class="fas fa-money-bill-wave"></i>
-                                    Amount Paid
-                                </label>
-                                <input type="number" id="amount_paid" step="0.01" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="vehicle_speed">
-                                    <i class="fas fa-tachometer-alt"></i>
-                                    Vehicle Speed (km/h)
-                                </label>
-                                <input type="number" id="vehicle_speed" step="0.1" required>
-                            </div>
-
-                            <div class="auto-calculated">
+                            <div class="auto-calculated" id="autoCalculatedSection" style="display: none;">
                                 <div class="info-box">
                                     <i class="fas fa-calculator"></i>
-                                    <span>Auto-calculated fields will be generated</span>
+                                    <span id="autoCalculatedText">Auto-calculated fields will be generated</span>
                                 </div>
                             </div>
 
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-brain"></i>
-                                Analyze Transaction
+                                Make Prediction
                             </button>
                         </form>
                     </div>
@@ -109,7 +102,7 @@
                     <!-- Results Panel -->
                     <div class="card" id="resultsPanel" style="display: none;">
                         <h3 class="card-title">Analysis Results</h3>
-                        
+
                         <div id="riskAlert" class="risk-alert"></div>
 
                         <div class="result-summary">
@@ -139,7 +132,7 @@
                     <i class="fas fa-layer-group"></i>
                     Batch Processing
                 </h2>
-                
+
                 <div class="card">
                     <div class="batch-upload">
                         <div class="upload-area" id="uploadArea">
@@ -148,7 +141,7 @@
                             <p>Drag and drop or click to select</p>
                             <input type="file" id="csvFile" accept=".csv" hidden>
                         </div>
-                        
+
                         <div id="batchResults" class="batch-results" style="display: none;">
                             <h3>Batch Processing Results</h3>
                             <div id="batchSummary" class="batch-summary"></div>
@@ -158,22 +151,115 @@
                 </div>
             </section>
 
+            <!-- Dataset Management Section -->
+            <section id="dataset" class="section">
+                <h2 class="section-title">
+                    <i class="fas fa-database"></i>
+                    Dataset Management
+                </h2>
+
+                <!-- Custom Tables List Card -->
+                <div class="card" style="max-width: 800px; margin: 0 auto;">
+                    <h3 class="card-title">Your Custom Tables</h3>
+
+                    <div id="customTablesList" class="custom-tables-list">
+                        <div class="loading"></div> Loading tables...
+                    </div>
+
+                    <button class="btn btn-secondary" onclick="loadCustomTables()"
+                        style="width: 100%; margin-top: 1rem;">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh List
+                    </button>
+
+                    <!-- Training Status overlay or section -->
+                    <div id="trainingStatus" class="training-status"
+                        style="display: none; margin-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
+                        <h4 style="margin-bottom: 0.5rem;">Training Progress</h4>
+                        <div class="progress-bar">
+                            <div id="progressFill" class="progress-fill"></div>
+                        </div>
+                        <div id="trainingMessage" class="training-message">Initializing...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Custom Dataset Upload Section -->
+            <section id="custom-dataset" class="section">
+                <h2 class="section-title">
+                    <i class="fas fa-table"></i>
+                    Custom Dataset Upload
+                </h2>
+                <p style="color: var(--gray-light); margin-bottom: 2rem; font-size: 1.1rem;">
+                    Upload ANY CSV dataset and automatically create a table in HANA database with the appropriate
+                    schema!
+                </p>
+
+                <div class="grid-2">
+                    <!-- Upload Custom Dataset Card -->
+                    <div class="card">
+                        <h3 class="card-title">Upload Custom Dataset</h3>
+                        <p style="color: var(--gray-light); margin-bottom: 1.5rem;">
+                            Upload any CSV file. The system will analyze the structure and create a custom table
+                            automatically.
+                        </p>
+
+                        <div class="dataset-upload" style="display: flex; justify-content: center; align-items: center;">
+                            <div class="upload-area-dataset" id="customDatasetUploadArea" style="text-align: center;">
+                                <i class="fas fa-file-upload"></i>
+                                <h4>Upload Any CSV File</h4>
+                                <p>No schema restrictions - we'll analyze and create the table for you!</p>
+                                <input type="file" id="customDatasetFile" accept=".csv" hidden>
+                                <button class="btn btn-secondary"
+                                    onclick="document.getElementById('customDatasetFile').click()"
+                                    style="margin: 0 auto; display: block;">
+                                    <i class="fas fa-upload"></i>
+                                    Choose CSV File
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="customSchemaAnalysis" class="validation-results"
+                            style="display: none; margin-top: 1.5rem;">
+                            <h4>Schema Analysis</h4>
+                            <div id="customSchemaContent"></div>
+                        </div>
+                    </div>
+
+                    <!-- Removed duplicate tables list (tables are shown in Dataset Management section) -->
+                </div>
+
+                <!-- Custom Upload Results -->
+                <div id="customUploadResults" class="card" style="display: none; margin-top: 2rem;">
+                    <h3 class="card-title">Upload Results</h3>
+                    <div id="customUploadResultsContent"></div>
+                </div>
+            </section>
+
             <!-- Analytics Section -->
             <section id="analytics" class="section">
                 <h2 class="section-title">
                     <i class="fas fa-chart-line"></i>
                     Analytics Dashboard
                 </h2>
-                
+
                 <div class="grid-2">
                     <div class="card">
                         <h3 class="card-title">Model Performance Comparison</h3>
                         <canvas id="modelComparisonChart"></canvas>
                     </div>
-                    
+
                     <div class="card">
-                        <h3 class="card-title">Feature Importance</h3>
+                        <h3 class="card-title">
+                            <i class="fas fa-chart-bar"></i> Feature Importance
+                            <span style="font-size: 0.8rem; color: var(--primary); margin-left: 0.5rem;">
+                                <i class="fas fa-brain"></i> SHAP Explainable AI
+                            </span>
+                        </h3>
                         <canvas id="featureImportanceChart"></canvas>
+                        <p style="text-align: center; color: var(--gray-light); font-size: 0.85rem; margin-top: 1rem;">
+                            Feature importance calculated using SHAP (SHapley Additive exPlanations) for explainable AI
+                        </p>
                     </div>
                 </div>
             </section>
@@ -184,7 +270,7 @@
                     <i class="fas fa-microchip"></i>
                     AI Models
                 </h2>
-                
+
                 <div class="models-grid">
                     <div class="model-card">
                         <div class="model-icon">
@@ -247,12 +333,154 @@
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2026 FraudGuard AI. Advanced Toll Fraud Detection System.</p>
-            <p>Powered by XGBoost, Random Forest, Gradient Boosting, Neural Networks & SAP HANA Cloud</p>
+            <p>&copy; 2026 SAP HANA Cloud AI Platform. All rights reserved.</p>
         </div>
     </footer>
 
+    <!-- Target Column Selection Modal -->
+    <div id="targetColumnModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-bullseye"></i> Select Target Column</h3>
+                <span class="modal-close" onclick="closeTargetColumnModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--gray-light); margin-bottom: 1rem;">
+                    <strong>Click on a column</strong> below to select it as the target column (the column you want to predict):
+                </p>
+                <div id="targetColumnList" style="max-height: 300px; overflow-y: auto;">
+                    <div class="loading"></div> Loading columns...
+                </div>
+                <div id="selectedColumnInfo" style="margin-top: 1rem; padding: 0.75rem; background: rgba(99, 102, 241, 0.1); border-radius: 0.5rem; display: none;">
+                    <i class="fas fa-check-circle" style="color: var(--success);"></i>
+                    <span id="selectedColumnName" style="margin-left: 0.5rem; font-weight: 600;"></span> selected
+                </div>
+                <div style="margin-top: 1.5rem;">
+                    <button class="btn btn-primary" onclick="startTrainingFromTable()" id="startTrainingBtn" style="width: 100%;" disabled>
+                        <i class="fas fa-play"></i>
+                        Start Training
+                    </button>
+                    <button class="btn btn-secondary" onclick="closeTargetColumnModal()" style="width: 100%; margin-top: 0.5rem;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: var(--dark);
+            border-radius: 1rem;
+            padding: 0;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            margin: 0;
+            color: var(--white);
+        }
+        .modal-close {
+            color: var(--gray-light);
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-close:hover {
+            color: var(--white);
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .column-item {
+            padding: 1rem;
+            margin: 0.5rem 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .column-item:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--primary);
+        }
+        .column-item.selected {
+            background: rgba(99, 102, 241, 0.3);
+            border-color: var(--primary);
+        }
+        .column-item-name {
+            font-weight: 600;
+            color: var(--white);
+            margin-bottom: 0.25rem;
+        }
+        .column-item-type {
+            font-size: 0.85rem;
+            color: var(--gray-light);
+        }
+    </style>
+
+    <!-- Firebase SDK for main app -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtX4k-SgUhLHbKI9nEyQdzT5QGYtVIbYQ",
+            authDomain: "sap-project-33b0c.firebaseapp.com",
+            projectId: "sap-project-33b0c",
+            storageBucket: "sap-project-33b0c.firebasestorage.app",
+            messagingSenderId: "1089101074668",
+            appId: "1:1089101074668:web:0370af338a933e9f0595c9",
+            measurementId: "G-S47GQYM7KY"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        
+        // Make auth available globally
+        window.firebaseAuth = auth;
+        
+        // Check auth state
+        onAuthStateChanged(auth, async (user) => {
+            if (user && user.emailVerified) {
+                // Get fresh token
+                const token = await user.getIdToken();
+                localStorage.setItem('firebase_token', token);
+                localStorage.setItem('user_email', user.email);
+                localStorage.setItem('user_uid', user.uid);
+                window.currentUser = user;
+            } else {
+                // Not authenticated, redirect to login
+                if (window.location.pathname !== '/login') {
+                    window.location.href = '/login';
+                }
+            }
+        });
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v={{ range(1, 10000) | random }}"></script>
 </body>
+
 </html>
