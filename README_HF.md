@@ -24,15 +24,11 @@ A modern, multi-tenant AI/ML platform built on SAP HANA Cloud with Firebase auth
 
 ## Setup
 
-1. Configure environment variables in Hugging Face Space settings:
-   - `HANA_USER` - SAP HANA database user
-   - `HANA_PASSWORD` - SAP HANA database password
-   - `HANA_HOST` - SAP HANA database host
-   - `FIREBASE_SERVICE_ACCOUNT` - Firebase service account JSON (as string)
-   - `SECRET_KEY` - Flask secret key
+Configure environment variables in Hugging Face Space settings:
+- `HANA_USER` - SAP HANA database user
+- `HANA_PASSWORD` - SAP HANA database password
+- `HANA_HOST` - SAP HANA database host
+- `FIREBASE_SERVICE_ACCOUNT` - Firebase service account JSON (as string)
+- `SECRET_KEY` - Flask secret key
 
-2. The application will automatically start on port 7860.
-
-## Usage
-
-Visit your Hugging Face Space URL to access the application.
+The application will automatically start on port 7860.
