@@ -8,8 +8,9 @@ import sys
 # Add current directory to path
 sys.path.insert(0, os.path.dirname(__file__))
 
-# Import the main app
-from app import app
+# Import the main app (will import from app.py)
+# The app.py file contains the Flask application
+exec(open('app.py').read())
 
 # Hugging Face Spaces uses PORT environment variable
 if __name__ == '__main__':
